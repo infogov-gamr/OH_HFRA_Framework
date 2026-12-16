@@ -1,0 +1,10 @@
+[project]
+name = "oh-hfra-framework"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "pandas>=3.0.6",
+    "PyYAML",
+    "hdbcli",
+    "keyring",
+]

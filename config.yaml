@@ -1,0 +1,68 @@
+project_name: HFRA Phase 2
+
+local_inputs:
+  # Update base_dir to your local synced OneDrive folder that contains the Map3D files.
+  # Per-file names below are optional. If omitted, the script defaults to:
+  #   cGIS_TransPole_HFRA.csv, cGIS_Tower_HFRA.csv, cGIS_Pole_HFRA.csv
+  # Only add transPole_path / tower_path / pole_path when your local file names are different.
+  base_dir: ""
+  #UG_path: "UG_HFRA_Districts_FIMOHGrid_final.csv" , Will be used later
+  # transPole_path: "cGIS_TransPole_HFRA.csv"
+  # tower_path: "cGIS_Tower_HFRA.csv"
+  # pole_path: "cGIS_Pole_HFRA.csv"
+
+hana:
+  host: "vp55db.sce.com"
+  port: 30015
+  user: "beharas"
+  password_env: "HANA_PASSWORD"
+  password_service: "HFRA_Phase2"
+  password_account: "hana_password"
+  encrypt: true
+  ssl_validate_certificate: false
+
+  # HANA query pulls OH* CRTE FLOC records and core location/status attributes
+  # used to build the SAP flagged output file.
+  query: |
+    SELECT DISTINCT
+      "/BIC/ZTDBUFLOC", /*(TDBU FUNCTIONAL LOCATION)*/
+      "PM_SORTFLD", /*Sort Field*/
+      "ERDAT", /*Created On Date*/
+      "EQUITYPE", /*Equipment Type*/
+      "/BIC/ZCAE_H007", /*HIGH FIRE AREA*/
+      "/BIC/ZSUPRFLOC", /*Superior Functional Location (Superior Floc)*/
+      "/BIC/ZDISTRICT", /*District. Per MR, use 3 & 4thh character of Superior FLOC for district*/
+      "PLANTSECTN", /*Plant Section*/
+      "POSTAL_CD", /*Postal Code*/
+      "/BIC/ZTDFLSSS", /*FLSSS  or System Status*/
+      "/BIC/ZCAE_L009", /*LATITUDE*/
+      "/BIC/ZCAE_L012", /*LONGITUDE*/
+      "DAY_START",/*Start Up Date*/
+      "AEDAT", /*Changed On*/
+      "/BIC/ZSTDINAC", /*Changed On - Inactive Status*/
+      "/BIC/ZSTDDEL", /*Changed On - Deletion Status*/
+      "CHANGED", /*Changed Flag (I Instered/ D Deleted)*/
+      "/BIC/ZCATPRF" /*Catalog profile*/
+    FROM "SAPP05"."/BIC/MZTDBUFLOC"
+    WHERE
+      "/BIC/ZTDFLSSS" IN('CRTE') AND
+      "/BIC/ZTDBUFLOC" LIKE 'OH%'
+
+output:
+  # Update local_output_dir to your local synced OneDrive output folder.
+  local_output_dir: ""
+
+  # Output filenames for Map3D sources (with Duplicate_Flag added)
+  map3d_files:
+    # The HFRA name identifies these as the flagged output files.
+    transPole: "cGIS_TransPole_HFRA.csv"
+    tower: "cGIS_Tower_HFRA.csv"
+    pole: "cGIS_Pole_HFRA.csv"
+
+  # Output filename for SAP/HANA FLOC data (with all 11 flags added)
+  sap_file: "SAP_CRTE_FLOC_flagged.csv"
+
+runtime:
+  non_interactive: true
+  cleanup_temp_on_success: true
+  keep_temp_on_failure: true
